@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Batch-run annexes B–F through the modernization pipeline."""
+"""Batch-run the example procedures through the modernization pipeline."""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ from modernization_pipeline.graph import run_pipeline  # noqa: E402
 FIXTURES = ROOT / "sql" / "fixtures"
 OUTPUT = ROOT / "fixtures" / "output"
 
-ANNEXES = [
-    ("anexo_b_fn_saldo_cliente", "anexo_b_fn_saldo_cliente.sql"),
-    ("anexo_c_sp_atualizar_status_contas_inativas", "anexo_c_sp_atualizar_status_contas_inativas.sql"),
-    ("anexo_d_sp_transferir_entre_contas", "anexo_d_sp_transferir_entre_contas.sql"),
-    ("anexo_e_sp_processar_lote_taxas", "anexo_e_sp_processar_lote_taxas.sql"),
-    ("anexo_f_sp_relatorio_mensal_cliente", "anexo_f_sp_relatorio_mensal_cliente.sql"),
+EXAMPLES = [
+    ("fn_saldo_cliente", "fn_saldo_cliente.sql"),
+    ("sp_atualizar_status_contas_inativas", "sp_atualizar_status_contas_inativas.sql"),
+    ("sp_transferir_entre_contas", "sp_transferir_entre_contas.sql"),
+    ("sp_processar_lote_taxas", "sp_processar_lote_taxas.sql"),
+    ("sp_relatorio_mensal_cliente", "sp_relatorio_mensal_cliente.sql"),
 ]
 
 
@@ -32,7 +32,7 @@ async def run_one(name: str, sql_file: Path, schema_sql: str | None) -> dict:
         source_code=source,
         schema_sql=schema_sql,
         procedure_name=name,
-        metadata={"annex": name},
+        metadata={"example": name},
     )
     OUTPUT.mkdir(parents=True, exist_ok=True)
     code = result.get("generated_code") or ""
@@ -50,10 +50,10 @@ async def run_one(name: str, sql_file: Path, schema_sql: str | None) -> dict:
 
 
 async def amain(selected: list[str] | None = None) -> int:
-    schema_path = FIXTURES / "anexo_a_schema.sql"
+    schema_path = FIXTURES / "schema.sql"
     schema_sql = schema_path.read_text(encoding="utf-8") if schema_path.exists() else None
     summaries = []
-    for name, filename in ANNEXES:
+    for name, filename in EXAMPLES:
         if selected and name not in selected and filename not in selected:
             continue
         print(f"==> Running {name}")
@@ -69,8 +69,8 @@ async def amain(selected: list[str] | None = None) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run annex fixtures B–F")
-    parser.add_argument("--only", nargs="*", help="Optional annex names to run")
+    parser = argparse.ArgumentParser(description="Run the example procedures")
+    parser.add_argument("--only", nargs="*", help="Optional example names to run")
     args = parser.parse_args()
     raise SystemExit(asyncio.run(amain(args.only)))
 

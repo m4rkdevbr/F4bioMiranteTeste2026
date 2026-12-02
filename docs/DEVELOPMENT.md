@@ -54,9 +54,9 @@ Testes `@pytest.mark.live` (se adicionados) exigem `OPENROUTER_API_KEY` e não r
 - Sem commits de `.env`, caches ou artefatos de IDE
 - Prompt versionado em `prompts/generation_system_v1.txt`
 
-## Batch anexos
+## Batch dos exemplos
 
 ```bash
-python scripts/run_annexes.py
-python scripts/run_annexes.py --only anexo_b_fn_saldo_cliente
+python scripts/run_examples.py
+python scripts/run_examples.py --only fn_saldo_cliente
 ```

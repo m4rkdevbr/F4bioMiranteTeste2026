@@ -1,6 +1,6 @@
 {
   "run_id": "e231172f-18be-4254-8392-5f176a734c76",
-  "procedure_name": "anexo_f_sp_relatorio_mensal_cliente",
+  "procedure_name": "sp_relatorio_mensal_cliente",
   "parsing": {
     "errors": [],
     "ir_summary": {

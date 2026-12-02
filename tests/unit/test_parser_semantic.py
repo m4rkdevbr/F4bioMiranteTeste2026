@@ -14,16 +14,16 @@ def _load(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
 
 
-def test_parse_anexo_b_scalar_function():
-    ir = parse_plpgsql(_load("anexo_b_fn_saldo_cliente.sql"))
+def test_parse_saldo_cliente_scalar_function():
+    ir = parse_plpgsql(_load("fn_saldo_cliente.sql"))
     assert ir["kind"] == "function"
     assert ir["name"] == "fn_saldo_cliente"
     assert ir["parameters"][0]["name"] == "p_cliente_id"
     assert not ir["errors"]
 
 
-def test_parse_anexo_c_out_param_and_diagnostics():
-    ir = parse_plpgsql(_load("anexo_c_sp_atualizar_status_contas_inativas.sql"))
+def test_parse_contas_inativas_out_param_and_diagnostics():
+    ir = parse_plpgsql(_load("sp_atualizar_status_contas_inativas.sql"))
     assert ir["kind"] == "procedure"
     dirs = {p["name"]: p["direction"] for p in ir["parameters"]}
     assert dirs["p_dias"] == "IN"
@@ -35,8 +35,8 @@ def test_parse_anexo_c_out_param_and_diagnostics():
     assert "get_diagnostics" in codes
 
 
-def test_parse_anexo_d_for_update_and_exception():
-    ir = parse_plpgsql(_load("anexo_d_sp_transferir_entre_contas.sql"))
+def test_parse_transferencia_for_update_and_exception():
+    ir = parse_plpgsql(_load("sp_transferir_entre_contas.sql"))
     assert ir["body_constructs"]["has_for_update"] is True
     assert ir["body_constructs"]["has_exception"] is True
     profile = analyze_semantics(ir)
@@ -45,8 +45,8 @@ def test_parse_anexo_d_for_update_and_exception():
     assert "exception_handler" in codes
 
 
-def test_parse_anexo_e_cursor_loop():
-    ir = parse_plpgsql(_load("anexo_e_sp_processar_lote_taxas.sql"))
+def test_parse_lote_taxas_cursor_loop():
+    ir = parse_plpgsql(_load("sp_processar_lote_taxas.sql"))
     assert ir["cursors"], "expected explicit cursor declaration"
     assert ir["body_constructs"]["has_loop"] is True
     profile = analyze_semantics(ir)
@@ -55,8 +55,8 @@ def test_parse_anexo_e_cursor_loop():
     assert profile["complexity"] == "high"
 
 
-def test_parse_anexo_f_recursive_and_nested():
-    ir = parse_plpgsql(_load("anexo_f_sp_relatorio_mensal_cliente.sql"))
+def test_parse_relatorio_mensal_recursive_and_nested():
+    ir = parse_plpgsql(_load("sp_relatorio_mensal_cliente.sql"))
     assert ir["body_constructs"]["has_recursive_cte"] is True
     assert ir["body_constructs"]["has_return_query"] is True
     assert "fn_saldo_cliente" in ir["nested_calls"]

@@ -1,4 +1,4 @@
-# Optional Langfuse self-hosted stack (bonus observability) — Langfuse v2 (Postgres only).
+# Optional Langfuse self-hosted stack (observability) — Langfuse v2 (Postgres only).
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up --build -d
 #

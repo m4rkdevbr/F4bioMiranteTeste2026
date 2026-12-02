@@ -6,7 +6,7 @@
 *.key
 
 # Challenge source PDF (not part of delivery artifacts)
-Desafio_Tecnico*.pdf
+/*.pdf
 *.plan.md
 
 # Local validation scratch (optional; not required for delivery)
@@ -78,7 +78,5 @@ dump.sql
 # Node (if any tooling appears)
 node_modules/
 
-# Personal interview prep (not part of delivery)
-docs/INTERVIEW_NOTES.md
 _strip_cursor_trailer.py
 

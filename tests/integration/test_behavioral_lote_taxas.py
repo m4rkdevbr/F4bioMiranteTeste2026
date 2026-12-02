@@ -1,4 +1,4 @@
-"""Behavioral equivalence for Anexo E: cursor PL/pgSQL vs set-based modern path."""
+"""Behavioral equivalence for sp_processar_lote_taxas: cursor PL/pgSQL vs set-based modern path."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from .behavioral.db import (
     seed_client_and_accounts,
     snapshot_banking,
 )
-from .behavioral.modern_e import processar_lote_taxas
+from .behavioral.modern_lote_taxas import processar_lote_taxas
 
 pytestmark = pytest.mark.skipif(not db_url(), reason="DATABASE_URL_SYNC not configured")
 
@@ -82,13 +82,13 @@ def _expected_totals() -> tuple[Decimal, int]:
 
 
 @pytest.mark.asyncio
-async def test_anexo_e_lote_parity_legacy_vs_modern_set_based():
+async def test_lote_taxas_lote_parity_legacy_vs_modern_set_based():
     """Cursor legacy and set-based modern path produce the same banking state."""
     expected_total, expected_count = _expected_totals()
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_e_sp_processar_lote_taxas.sql")
+        await install_procedure(conn, "sp_processar_lote_taxas.sql")
         await _seed_lote(conn)
         await conn.execute(
             f"CALL {SCHEMA}.sp_processar_lote_taxas($1)",
@@ -97,7 +97,7 @@ async def test_anexo_e_lote_parity_legacy_vs_modern_set_based():
         snap_legacy = await snapshot_banking(conn)
 
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_e_sp_processar_lote_taxas.sql")
+        await install_procedure(conn, "sp_processar_lote_taxas.sql")
         origem, _destino = await _seed_lote(conn)
         modern_stats = await processar_lote_taxas(conn, REF_DATE)
         snap_modern = await snapshot_banking(conn)
@@ -146,17 +146,17 @@ async def test_anexo_e_lote_parity_legacy_vs_modern_set_based():
 
 
 @pytest.mark.asyncio
-async def test_anexo_e_empty_day_still_logs_lote():
+async def test_lote_taxas_empty_day_still_logs_lote():
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_e_sp_processar_lote_taxas.sql")
+        await install_procedure(conn, "sp_processar_lote_taxas.sql")
         await seed_client_and_accounts(conn)
         await conn.execute(f"CALL {SCHEMA}.sp_processar_lote_taxas($1)", REF_DATE)
         snap_legacy = await snapshot_banking(conn)
 
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_e_sp_processar_lote_taxas.sql")
+        await install_procedure(conn, "sp_processar_lote_taxas.sql")
         await seed_client_and_accounts(conn)
         stats = await processar_lote_taxas(conn, REF_DATE)
         snap_modern = await snapshot_banking(conn)
@@ -170,5 +170,5 @@ async def test_anexo_e_empty_day_still_logs_lote():
         await conn.close()
 
 
-def test_anexo_e_fixture_exists():
-    assert (FIXTURES / "anexo_e_sp_processar_lote_taxas.sql").exists()
+def test_lote_taxas_fixture_exists():
+    assert (FIXTURES / "sp_processar_lote_taxas.sql").exists()

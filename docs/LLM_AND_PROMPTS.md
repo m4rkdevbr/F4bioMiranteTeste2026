@@ -22,7 +22,7 @@ O LLM **não** recebe apenas a procedure bruta. O user prompt é JSON contendo:
 
 - `parsed_ir` (nome, params, body, fragments SQL, constructs)
 - `semantic_profile` (risk_flags, translation_hints, strategy)
-- `schema_sql` opcional (Anexo A)
+- `schema_sql` opcional (banking schema)
 - `source_code` (referência completa)
 - `validation_feedback` em retries
 

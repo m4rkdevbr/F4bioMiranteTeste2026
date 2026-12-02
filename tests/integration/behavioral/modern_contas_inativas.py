@@ -1,4 +1,4 @@
-"""Modernized Anexo C contract (asyncpg): bulk inactivate stale active accounts."""
+"""Modernized reference contract (asyncpg): bulk inactivate stale active accounts."""
 
 from __future__ import annotations
 

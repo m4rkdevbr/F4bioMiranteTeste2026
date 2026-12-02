@@ -1,4 +1,4 @@
-"""Behavioral equivalence for Anexo F: legacy PL/pgSQL vs modernized asyncpg."""
+"""Behavioral equivalence for sp_relatorio_mensal_cliente: legacy PL/pgSQL vs modernized asyncpg."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .behavioral.db import (
     install_procedure,
     reset_schema,
 )
-from .behavioral.modern_f import relatorio_mensal_cliente
+from .behavioral.modern_relatorio_mensal import relatorio_mensal_cliente
 
 pytestmark = pytest.mark.skipif(not db_url(), reason="DATABASE_URL_SYNC not configured")
 
@@ -24,8 +24,8 @@ FIM = date(2024, 3, 10)
 
 
 async def _install_f(conn) -> None:
-    await install_procedure(conn, "anexo_b_fn_saldo_cliente.sql")
-    await install_procedure(conn, "anexo_f_sp_relatorio_mensal_cliente.sql")
+    await install_procedure(conn, "fn_saldo_cliente.sql")
+    await install_procedure(conn, "sp_relatorio_mensal_cliente.sql")
 
 
 async def _seed_relatorio(conn) -> int:
@@ -125,7 +125,7 @@ async def _run_legacy(conn, cliente_id: int):
 
 
 @pytest.mark.asyncio
-async def test_anexo_f_relatorio_parity_legacy_vs_modern():
+async def test_relatorio_mensal_relatorio_parity_legacy_vs_modern():
     """Month spine + credits/debits/qty match between PL/pgSQL and asyncpg."""
     conn = await connect()
     try:
@@ -167,7 +167,7 @@ async def test_anexo_f_relatorio_parity_legacy_vs_modern():
 
 
 @pytest.mark.asyncio
-async def test_anexo_f_invalid_period_fallback_parity():
+async def test_relatorio_mensal_invalid_period_fallback_parity():
     """PL/pgSQL catches invalid period via WHEN OTHERS and returns fallback row."""
     conn = await connect()
     try:
@@ -199,5 +199,5 @@ async def test_anexo_f_invalid_period_fallback_parity():
         await conn.close()
 
 
-def test_anexo_f_fixture_exists():
-    assert (FIXTURES / "anexo_f_sp_relatorio_mensal_cliente.sql").exists()
+def test_relatorio_mensal_fixture_exists():
+    assert (FIXTURES / "sp_relatorio_mensal_cliente.sql").exists()

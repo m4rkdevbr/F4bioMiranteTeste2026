@@ -1,5 +1,5 @@
 -- =============================================================
--- Anexo F: sp_relatorio_mensal_cliente
+-- sp_relatorio_mensal_cliente
 -- Complexidade: Muito Alta
 -- Gera relatorio mensal de movimentacao de um cliente.
 -- Usa CTE recursiva para encadear meses, chama fn_saldo_cliente

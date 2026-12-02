@@ -40,7 +40,7 @@ dev = [
 ]
 
 [project.scripts]
-modernize-annexes = "scripts.run_annexes:main"
+modernize-examples = "scripts.run_examples:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/modernization_pipeline"]

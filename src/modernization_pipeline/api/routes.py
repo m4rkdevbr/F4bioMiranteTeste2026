@@ -19,7 +19,7 @@ class ModernizeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source_code: str = Field(..., min_length=1, description="PL/pgSQL function or procedure source")
-    schema_sql: str | None = Field(default=None, description="Optional DDL context (Anexo A)")
+    schema_sql: str | None = Field(default=None, description="Optional DDL context (banking schema)")
     procedure_name: str | None = Field(default=None)
     metadata: dict[str, Any] | None = Field(default=None)
 

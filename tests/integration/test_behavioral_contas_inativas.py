@@ -1,4 +1,4 @@
-"""Behavioral equivalence for Anexo C: legacy PL/pgSQL vs modernized asyncpg."""
+"""Behavioral equivalence for sp_atualizar_status_contas_inativas: legacy PL/pgSQL vs modernized asyncpg."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .behavioral.db import (
     reset_schema,
     snapshot_banking,
 )
-from .behavioral.modern_c import InativacaoError, atualizar_status_contas_inativas
+from .behavioral.modern_contas_inativas import InativacaoError, atualizar_status_contas_inativas
 
 pytestmark = pytest.mark.skipif(not db_url(), reason="DATABASE_URL_SYNC not configured")
 
@@ -102,18 +102,18 @@ def _status_map(snap: dict) -> dict[int, str]:
 
 
 @pytest.mark.asyncio
-async def test_anexo_c_inativacao_parity_legacy_vs_modern():
+async def test_contas_inativas_inativacao_parity_legacy_vs_modern():
     """Stale/never-moved ATIVA accounts become INATIVA; recent stays ATIVA."""
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_c_sp_atualizar_status_contas_inativas.sql")
+        await install_procedure(conn, "sp_atualizar_status_contas_inativas.sql")
         ids = await _seed_inativacao(conn)
         await _run_legacy(conn, 30)
         snap_legacy = await snapshot_banking(conn)
 
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_c_sp_atualizar_status_contas_inativas.sql")
+        await install_procedure(conn, "sp_atualizar_status_contas_inativas.sql")
         ids_m = await _seed_inativacao(conn)
         afetadas = await atualizar_status_contas_inativas(conn, 30)
         snap_modern = await snapshot_banking(conn)
@@ -137,11 +137,11 @@ async def test_anexo_c_inativacao_parity_legacy_vs_modern():
 
 
 @pytest.mark.asyncio
-async def test_anexo_c_invalid_dias_parity():
+async def test_contas_inativas_invalid_dias_parity():
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_c_sp_atualizar_status_contas_inativas.sql")
+        await install_procedure(conn, "sp_atualizar_status_contas_inativas.sql")
         await _seed_inativacao(conn)
         before = await snapshot_banking(conn)
 
@@ -157,5 +157,5 @@ async def test_anexo_c_invalid_dias_parity():
         await conn.close()
 
 
-def test_anexo_c_fixture_exists():
-    assert (FIXTURES / "anexo_c_sp_atualizar_status_contas_inativas.sql").exists()
+def test_contas_inativas_fixture_exists():
+    assert (FIXTURES / "sp_atualizar_status_contas_inativas.sql").exists()

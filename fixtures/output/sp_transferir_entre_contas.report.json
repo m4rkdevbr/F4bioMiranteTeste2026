@@ -1,6 +1,6 @@
 {
   "run_id": "e1ac9188-e0b2-46ea-870c-dcd8b38a61cd",
-  "procedure_name": "anexo_d_sp_transferir_entre_contas",
+  "procedure_name": "sp_transferir_entre_contas",
   "parsing": {
     "errors": [],
     "ir_summary": {

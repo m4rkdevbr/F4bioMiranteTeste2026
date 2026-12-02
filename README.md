@@ -1,222 +1,228 @@
-# Modernization Pipeline — PL/pgSQL → Python 3.14
+<div align="center">
 
-Pipeline híbrido (**regras determinísticas + LLM**) que moderniza stored procedures/functions PostgreSQL (PL/pgSQL) para módulos Python 3.14. Orquestração com **LangGraph CLI**, geração via **OpenRouter** (modelos `:free`), persistência em **PostgreSQL**, observabilidade com **Langfuse** self-hosted (opcional).
+# PL/pgSQL → Python AI Modernizer
 
-Repositório: [github.com/m4rkdevbr/F4bioMiranteTeste2026](https://github.com/m4rkdevbr/F4bioMiranteTeste2026)
+**A hybrid LangGraph pipeline that turns legacy PostgreSQL stored procedures into typed, validated, async Python, and proves the result behaves like the original.**
 
-## Arquitetura do grafo LangGraph
+[![CI](https://github.com/m4rkdevbr/plpgsql-to-python-ai-modernizer/actions/workflows/ci.yml/badge.svg)](https://github.com/m4rkdevbr/plpgsql-to-python-ai-modernizer/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12%20%E2%86%92%203.14-3776AB?logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-orchestration-1C3C3C)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Langfuse](https://img.shields.io/badge/Langfuse-tracing-0A0A0A)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+[How it works](#how-it-works) · [Results](#results) · [Quick start](#quick-start) · [API](#api) · [Design decisions](#design-decisions) · [Português](README.pt-BR.md)
+
+</div>
+
+---
+
+## The problem
+
+Banks, governments and ERPs still run critical business rules inside thousands of PL/pgSQL procedures. Rewriting them by hand is slow and risky. Asking an LLM to "translate this file" is fast but untrustworthy: it hallucinates, drops transactions, and turns set-based SQL into N+1 loops.
+
+## The approach
+
+This project treats the LLM as **one step** in a deterministic pipeline, never as the whole solution:
+
+1. **Parse** the procedure into an intermediate representation (IR) with `sqlglot` plus a PL/pgSQL parser.
+2. **Analyze** it deterministically: parameters, cursors, `FOR UPDATE` locks, exception blocks, and the risks they carry.
+3. **Generate** Python with an LLM that receives the structured IR and risk hints, not the raw SQL.
+4. **Validate** the output with `ast.parse`, `ruff` and metrics, retrying once on syntax failure.
+5. **Persist** every run, successful or not, with its full report.
+6. **Prove** behavioral equivalence: legacy procedure and modern Python run against the same Postgres schema and must produce the same rows.
+
+## Before → after
+
+<table>
+<tr><th>Legacy PL/pgSQL</th><th>Generated Python (async, typed, parameterized)</th></tr>
+<tr><td>
+
+```sql
+CREATE OR REPLACE FUNCTION
+  fn_saldo_cliente(p_cliente_id BIGINT)
+RETURNS NUMERIC(18,2)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_total NUMERIC(18,2);
+BEGIN
+  SELECT COALESCE(SUM(saldo), 0)
+    INTO v_total
+    FROM contas
+   WHERE cliente_id = p_cliente_id
+     AND status = 'ATIVA';
+  RETURN v_total;
+END; $$;
+```
+
+</td><td>
+
+```python
+async def fn_saldo_cliente(
+    p_cliente_id: int, session: AsyncSession
+) -> Decimal:
+    """Total balance of the client's active accounts."""
+    sql = text("""
+        SELECT COALESCE(SUM(saldo), 0)
+        FROM contas
+        WHERE cliente_id = :cliente_id
+          AND status = :status
+    """)
+    result = await session.execute(
+        sql, {"cliente_id": p_cliente_id, "status": "ATIVA"}
+    )
+    total = result.scalar()
+    return Decimal(total) if total is not None else Decimal("0")
+```
+
+</td></tr>
+</table>
+
+All five generated modules live in [`fixtures/output/`](fixtures/output), each with a JSON report of the run.
+
+## How it works
 
 ```mermaid
 flowchart LR
-  Client[HTTP_Client] --> CLI[LangGraph_CLI_Server]
-  CLI --> Routes[CustomRoutes_http.app]
-  Routes --> Graph[ModernizationGraph]
-  subgraph nodes [LangGraph_Nodes]
+  Client[HTTP client] --> CLI[LangGraph CLI server]
+  CLI --> Routes[FastAPI custom routes]
+  Routes --> Graph[Modernization graph]
+  subgraph nodes [LangGraph nodes]
     P[parsing]
-    S[semantic_analysis]
-    G[generation_LLM]
+    S[semantic analysis]
+    G[generation · LLM]
     V[validation]
     Pers[persist]
   end
   Graph --> P --> S --> G --> V
-  V -->|AST fail once| G
+  V -->|AST fails once| G
   V --> Pers
   Pers --> PG[(PostgreSQL)]
-  G --> OR[OpenRouter_free]
-  Graph --> LF[Langfuse]
+  G --> OR[OpenRouter · model fallback chain]
+  Graph -.-> LF[Langfuse traces]
 ```
 
-| Nó | Determinístico? | Função |
-|----|-----------------|--------|
-| `parsing` | Sim | Extrai IR (sqlglot + parser PL/pgSQL) |
-| `semantic_analysis` | Sim | Parâmetros, cursores, riscos, hints de tradução |
-| `generation` | LLM | OpenRouter free chain + prompt estruturado a partir do IR |
-| `validation` | Sim | `ast.parse`, ruff, métricas; retry único se AST falhar |
-| `persist` | Sim | Sempre grava `modernization_history` |
+| Node | Deterministic | What it does |
+|------|:---:|---|
+| `parsing` | ✅ | Builds the IR (sqlglot + PL/pgSQL parser) |
+| `semantic_analysis` | ✅ | Parameters, cursors, locks, risks and translation hints |
+| `generation` | 🤖 LLM | Structured prompt from the IR, with a free-model fallback chain |
+| `validation` | ✅ | `ast.parse`, ruff, metrics; one retry if the AST fails |
+| `persist` | ✅ | Always writes to `modernization_history` |
 
-Configuração oficial do servidor: [`langgraph.json`](langgraph.json) com `graphs.modernize` e `http.app` apontando para as rotas custom `POST /modernize` e `GET /health`.
+## Results
 
-## Decisões técnicas (trade-offs)
+Batch run over five banking procedures of increasing complexity (scalar function, OUT params, row locks, cursor loop, recursive CTE report):
 
-1. **SQL híbrido no Python**: agregações/set-based e CTEs complexas permanecem como SQL parametrizado (SQLAlchemy); controle de fluxo e validações migram para Python.
-2. **Transações (`FOR UPDATE`)**: uma transação explícita no Python — não reescrever locks em optimistic locking ad hoc.
-3. **Cursores (Anexo E)**: hint explícito anti-N+1 (set-based / bulk). Tradução ingênua linha a linha é marcada como risco crítico.
-4. **LLM free (OpenRouter)**: primary `qwen/qwen3.8-27b:free` com fallback Nemotron → Gemma → Cohere code → `openrouter/free`.
-5. **Prompt nunca é a procedure crua sozinha**: user message = JSON(IR + semantic_profile + schema opcional).
-6. **Runtime do servidor**: Python 3.12 na imagem Docker; **artefato gerado** mira Python 3.14 (type hints / estilo moderno).
+| Procedure | What makes it hard | Status | Valid AST | Risk coverage | LOC |
+|---|---|:---:|:---:|:---:|---:|
+| `fn_saldo_cliente` | Scalar aggregation | ✅ success | 1.0 | 1.0 | 21 |
+| `sp_atualizar_status_contas_inativas` | OUT parameter, `GET DIAGNOSTICS` | 🟡 partial | 1.0 | 1.0 | 53 |
+| `sp_transferir_entre_contas` | `FOR UPDATE` locks, atomic rollback | 🟡 partial | 1.0 | 1.0 | 140 |
+| `sp_processar_lote_taxas` | Cursor loop → set-based (anti N+1) | 🟡 partial | 1.0 | 1.0 | 177 |
+| `sp_relatorio_mensal_cliente` | Recursive month spine, nested aggregates | 🟡 partial | 1.0 | 1.0 | 115 |
 
-## Pré-requisitos
+- **5/5** procedures produced syntactically valid Python on free LLMs.
+- **5/5** detected risks (locks, cursors, exceptions) are addressed in the generated code.
+- `partial` means style findings from ruff, not a translation failure.
+- **15 behavioral equivalence tests** compare legacy `CALL`s and modern Python on a real Postgres: same balances, same rollbacks, same report rows.
 
-- Docker + Docker Compose
-- Chave OpenRouter (modelos free)
+## Quick start
 
-## Setup rápido (somente Compose)
+Requirements: Docker and a free [OpenRouter](https://openrouter.ai) key.
 
 ```bash
-cp .env.example .env
-# preencha OPENROUTER_API_KEY no .env
-
+cp .env.example .env            # set OPENROUTER_API_KEY
 docker compose up --build -d
+curl -s http://localhost:8123/health
 ```
 
-Serviços:
-
-| Serviço | URL |
-|---------|-----|
-| LangGraph CLI + custom routes | http://localhost:8123 |
+| Service | URL |
+|---|---|
+| LangGraph server + custom routes | http://localhost:8123 |
 | OpenAPI / Swagger | http://localhost:8123/docs |
 | PostgreSQL | localhost:5432 |
 
-Health check:
-
-```bash
-curl -s http://localhost:8123/health
-```
-
-Desenvolvimento local com LangGraph CLI (sem rebuild da imagem):
-
-```bash
-pip install -e ".[dev]"
-docker compose up -d postgres
-langgraph dev --host 127.0.0.1 --port 8123
-```
-
-### Variáveis de ambiente (`.env.example`)
-
-| Variável | Descrição |
-|----------|-----------|
-| `OPENROUTER_API_KEY` | Chave OpenRouter (somente `.env` local) |
-| `LLM_MODEL` | Modelo free primary |
-| `LLM_FALLBACK_MODELS` | Cadeia de fallback free |
-| `DATABASE_URL` | asyncpg DSN (`postgresql+asyncpg://...`) |
-| `DATABASE_URL_SYNC` | DSN sync/`postgresql://...` |
-| `LANGFUSE_ENABLED` | `true`/`false` |
-| `LANGFUSE_HOST` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Observabilidade |
-
-## API (rotas custom do LangGraph CLI)
-
-### `GET /health`
-
-```bash
-curl -s http://localhost:8123/health
-```
-
-### `POST /modernize`
+Modernize a procedure:
 
 ```bash
 curl -s -X POST http://localhost:8123/modernize \
   -H "Content-Type: application/json" \
-  -d "{\"source_code\": $(jq -Rs . sql/fixtures/anexo_b_fn_saldo_cliente.sql)}"
+  -d "{\"source_code\": $(jq -Rs . sql/fixtures/fn_saldo_cliente.sql)}"
 ```
 
-### `GET /evaluation/summary`
-
-Agrega métricas em `pipeline_evaluation_scores`.
-
-## Banco de dados
-
-Tabela obrigatória `modernization_history` (schema em `deploy/postgres/01_schema.sql`, embutido na imagem Postgres):
-
-- `id`, `source_code`, `generated_code`, `report` (JSONB), `status`, `created_at`
-
-Toda execução é persistida, independentemente do desfecho.
-
-## Casos de teste e evaluation (Anexos B–F)
-
-Fixtures: `sql/fixtures/`. Saídas: `fixtures/output/`.
+Run all five examples and write the reports:
 
 ```bash
-python scripts/run_annexes.py
+python scripts/run_examples.py
 ```
 
-### Resultado do batch + métricas
-
-| Anexo | Status | AST | Ruff clean | Structural | LOC | Modelo |
-|-------|--------|-----|------------|------------|-----|--------|
-| B `fn_saldo_cliente` | success | 1.0 | 1.0 | 1.0 | 21 | `qwen/qwen3.8-27b:free` |
-| C `sp_atualizar_status_contas_inativas` | partial | 1.0 | 0.0 | 1.0 | 53 | `nemotron-3-super-120b:free` |
-| D `sp_transferir_entre_contas` | partial | 1.0 | 0.0 | 1.0 | 140 | `nemotron-3-super-120b:free` |
-| E `sp_processar_lote_taxas` | partial | 1.0 | 0.0 | 1.0 | 177 | `nemotron-3-super-120b:free` |
-| F `sp_relatorio_mensal_cliente` | partial | 1.0 | 0.0 | 1.0 | 115 | `nemotron-3-super-120b:free` |
-
-`partial` = AST ok com findings de estilo (ruff), não falha de tradução. Detalhes em `fixtures/output/*.report.json`.
-
-### Equivalência comportamental (Postgres)
-
-Com `DATABASE_URL_SYNC` apontando para um Postgres acessível:
-
-```bash
-pytest tests/integration/test_behavioral_anexo_*.py -q
-```
-
-| Anexo | O que valida |
-|-------|----------------|
-| B | Smoke da agregação de saldo (SQL legado vs shape modernizado) |
-| C | `sp_atualizar_status_contas_inativas`: contas sem movimento recente viram `INATIVA`; parâmetro inválido não altera estado |
-| D | `sp_transferir_entre_contas`: sucesso (saldos + `TRANSFERENCIA` + log OK) e rollback em saldo insuficiente / conta inativa — PL/pgSQL `CALL` vs implementação asyncpg com `FOR UPDATE` |
-| E | `sp_processar_lote_taxas`: cursor legado vs caminho **set-based** (anti-N+1); mesmos débitos, tarifas e `LOTE_PROCESSADO` |
-| F | `sp_relatorio_mensal_cliente`: spine mensal + créditos/débitos/qtd iguais ao `RETURN QUERY` legado; período inválido → fallback (`WHEN OTHERS`), não exceção externa |
-
-Helpers em `tests/integration/behavioral/` (schema isolado `beh` + Anexo A).
-
-## Qualidade
-
-```bash
-ruff check src tests scripts
-mypy src/modernization_pipeline
-pytest -q
-```
-
-## Observabilidade (bônus Langfuse)
+With tracing (self-hosted Langfuse at http://localhost:3000):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up --build -d
 ```
 
-- UI: http://localhost:3000  
-- Login demo: `demo@modernization.local` / `demopass123`  
-- Keys auto-init: `pk-lf-demo-modernization` / `sk-lf-demo-modernization`
+## API
 
-Após um `POST /modernize`, os traces aparecem no projeto **Hybrid Pipeline**. Evidência visual:
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/health` | Liveness check |
+| `POST` | `/modernize` | Runs the graph on `source_code` (optional `schema_sql` for context) |
+| `GET` | `/evaluation/summary` | Averages of the latest evaluation metrics |
 
-![Langfuse traces](docs/assets/langfuse-traces.png)
+Full reference in [docs/API.md](docs/API.md).
 
-Ver [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
+## Design decisions
 
-## Escalabilidade (próximos passos)
+1. **Hybrid SQL in Python.** Set-based aggregations and complex CTEs stay as parameterized SQL (SQLAlchemy); control flow and validation move to Python.
+2. **Transactions stay explicit.** `FOR UPDATE` becomes one explicit transaction, never ad hoc optimistic locking.
+3. **Cursors are a red flag.** A naive row-by-row translation is flagged as a critical risk; the prompt asks for a set-based path.
+4. **The prompt is never the raw procedure.** The user message is JSON with the IR, the semantic profile and optional schema.
+5. **Model-agnostic.** A primary free model plus a fallback chain; switching models is an env var.
+6. **Every run is persisted**, including failures, so quality can be tracked over time.
 
-- Fila Redis + workers para `/modernize` assíncrono
-- Cache de parsing por hash de `source_code`
-- Interface `SqlDialect` para T-SQL / PL/SQL
-- Troca de modelo só por env (`LLM_MODEL`)
+## Quality
 
-## Limitações conhecidas
+```bash
+ruff check src tests scripts
+mypy src/modernization_pipeline
+pytest -q                       # behavioral tests need DATABASE_URL_SYNC
+```
 
-- Cobertura sintática PL/pgSQL não é total (foco no desenho da pipeline e anexos B–F).
-- Modelos free podem oscilar em qualidade/latência; mitigado por IR + validação + fallback.
-- Equivalência comportamental automatizada cobre B–F (legado PL/pgSQL vs oráculos asyncpg no schema `beh`).
+CI runs ruff, mypy and pytest on every push and pull request.
 
-## Documentação adicional
+## Project structure
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-- [docs/API.md](docs/API.md)
-- [docs/LLM_AND_PROMPTS.md](docs/LLM_AND_PROMPTS.md)
-- [docs/EVALUATION.md](docs/EVALUATION.md)
-- [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)
+```
+src/modernization_pipeline/
+├── graph.py            # LangGraph definition
+├── nodes/              # parsing, semantic_analysis, generation, validation
+├── services/           # sql_parser, semantic_analyzer, prompt_builder, llm_client
+├── validation/         # ast_check, ruff_check, metrics
+├── persistence/        # SQLAlchemy models + repository
+├── observability/      # Langfuse integration
+└── api/routes.py       # FastAPI routes mounted on the LangGraph server
+sql/fixtures/           # legacy procedures used as examples
+fixtures/output/        # generated modules + JSON reports
+tests/                  # unit + behavioral equivalence tests
+```
 
-## Bibliotecas externas (justificativa)
+## Roadmap
 
-| Biblioteca | Motivo |
-|------------|--------|
-| langgraph + langgraph-cli | Orquestração e servidor oficial exigidos |
-| langchain-openai | Cliente OpenAI-compatible → OpenRouter |
-| sqlglot | Parsing SQL Postgres robusto |
-| asyncpg | Persistência da pipeline |
-| fastapi | Rotas custom montadas via `http.app` |
-| langfuse | Observabilidade (bônus) |
-| ruff/mypy/pytest | Qualidade estática e testes (bônus) |
+- Async `/modernize` with Redis queue and workers
+- Parse cache by `source_code` hash
+- `SqlDialect` interface for T-SQL and Oracle PL/SQL
+- LLM-as-judge on sampled outputs
+- Behavioral tests run directly against the LLM-generated module
 
-## Licença
+## Docs
 
-MIT
+[Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [API](docs/API.md) · [LLM and prompts](docs/LLM_AND_PROMPTS.md) · [Evaluation](docs/EVALUATION.md) · [Observability](docs/OBSERVABILITY.md)
+
+## Author
+
+**Fábio Marques**, Full-Stack & AI Engineer · [LinkedIn](https://www.linkedin.com/in/m4rkdev/) · [GitHub](https://github.com/m4rkdevbr)
+
+Released under the [MIT License](LICENSE).

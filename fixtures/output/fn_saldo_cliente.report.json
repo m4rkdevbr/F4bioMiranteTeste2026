@@ -1,6 +1,6 @@
 {
   "run_id": "d08f2f46-690b-47ee-a273-9ce9be5aee8e",
-  "procedure_name": "anexo_b_fn_saldo_cliente",
+  "procedure_name": "fn_saldo_cliente",
   "parsing": {
     "errors": [],
     "ir_summary": {

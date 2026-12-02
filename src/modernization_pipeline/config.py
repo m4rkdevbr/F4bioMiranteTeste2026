@@ -40,7 +40,7 @@ class Settings(BaseSettings):
         alias="LLM_FALLBACK_MODELS",
     )
     openrouter_http_referer: str = Field(
-        default="https://github.com/m4rkdevbr/F4bioMiranteTeste2026",
+        default="https://github.com/m4rkdevbr/plpgsql-to-python-ai-modernizer",
         alias="OPENROUTER_HTTP_REFERER",
     )
     openrouter_app_title: str = Field(

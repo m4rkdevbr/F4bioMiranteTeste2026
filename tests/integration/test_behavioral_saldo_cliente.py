@@ -1,4 +1,4 @@
-"""Behavioral smoke test for Anexo B against a real Postgres when available."""
+"""Behavioral smoke test for fn_saldo_cliente against a real Postgres when available."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def _db_url() -> str | None:
 
 @pytest.mark.skipif(not _db_url(), reason="DATABASE_URL_SYNC not configured")
 @pytest.mark.asyncio
-async def test_anexo_b_behavioral_parity_smoke():
+async def test_saldo_cliente_behavioral_parity_smoke():
     """Create legacy tables, seed data, compare PL/pgSQL-ish query vs generated Python SQL."""
     import asyncpg
 
@@ -64,5 +64,5 @@ async def test_anexo_b_behavioral_parity_smoke():
         await conn.close()
 
 
-def test_anexo_b_fixture_exists():
-    assert (FIXTURES / "anexo_b_fn_saldo_cliente.sql").exists()
+def test_saldo_cliente_fixture_exists():
+    assert (FIXTURES / "fn_saldo_cliente.sql").exists()

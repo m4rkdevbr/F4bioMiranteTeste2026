@@ -1,5 +1,5 @@
 -- =============================================================
--- Anexo D: sp_transferir_entre_contas
+-- sp_transferir_entre_contas
 -- Complexidade: Media
 -- Transfere um valor entre duas contas em transacao atomica.
 -- Valida saldo, status das contas e registra a transacao.
