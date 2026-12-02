@@ -1,6 +1,6 @@
 {
   "run_id": "13b0cedb-f3cb-440a-9554-4bead6750c0c",
-  "procedure_name": "anexo_c_sp_atualizar_status_contas_inativas",
+  "procedure_name": "sp_atualizar_status_contas_inativas",
   "parsing": {
     "errors": [],
     "ir_summary": {

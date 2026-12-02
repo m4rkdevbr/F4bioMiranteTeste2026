@@ -1,4 +1,4 @@
-"""Modernized Anexo E contract (asyncpg): set-based fee batch (anti N+1)."""
+"""Modernized reference contract (asyncpg): set-based fee batch (anti N+1)."""
 
 from __future__ import annotations
 

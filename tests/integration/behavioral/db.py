@@ -27,8 +27,8 @@ async def connect() -> asyncpg.Connection:
     return await asyncpg.connect(dsn())
 
 
-def _qualify_anexo_a(sql: str) -> str:
-    """Rewrite Anexo A DDL to live under the isolated behavioral schema."""
+def _qualify_schema(sql: str) -> str:
+    """Rewrite banking schema DDL to live under the isolated behavioral schema."""
     sql = sql.replace("CREATE TABLE ", f"CREATE TABLE {SCHEMA}.")
     sql = sql.replace("CREATE INDEX ", "CREATE INDEX ")
     sql = sql.replace("REFERENCES clientes(", f"REFERENCES {SCHEMA}.clientes(")
@@ -75,8 +75,8 @@ def _qualify_routine(sql: str) -> str:
 async def reset_schema(conn: asyncpg.Connection) -> None:
     await conn.execute(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE")
     await conn.execute(f"CREATE SCHEMA {SCHEMA}")
-    anexo_a = (FIXTURES / "anexo_a_schema.sql").read_text(encoding="utf-8")
-    await conn.execute(_qualify_anexo_a(anexo_a))
+    schema_sql = (FIXTURES / "schema.sql").read_text(encoding="utf-8")
+    await conn.execute(_qualify_schema(schema_sql))
 
 
 async def install_procedure(conn: asyncpg.Connection, fixture_name: str) -> None:

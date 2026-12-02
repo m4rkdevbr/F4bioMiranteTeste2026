@@ -1,5 +1,5 @@
 -- =============================================================
--- Anexo E: sp_processar_lote_taxas
+-- sp_processar_lote_taxas
 -- Complexidade: Alta
 -- Percorre as transacoes efetivadas em uma data, calcula a tarifa
 -- aplicavel conforme o tipo, registra a tarifa como uma nova

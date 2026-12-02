@@ -1,6 +1,6 @@
 {
   "run_id": "b935bc5e-2c61-427d-999f-172996c6aee0",
-  "procedure_name": "anexo_e_sp_processar_lote_taxas",
+  "procedure_name": "sp_processar_lote_taxas",
   "parsing": {
     "errors": [],
     "ir_summary": {

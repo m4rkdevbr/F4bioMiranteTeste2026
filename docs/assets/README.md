@@ -1,5 +1,3 @@
-# Langfuse traces
+# Assets
 
-Após habilitar Langfuse self-hosted e executar o pipeline, substitua este placeholder por um PNG real de traces (spans por nó + generation).
-
-Placeholder intentionally empty for repository bootstrap.
+- `langfuse-traces.png`: traces of `modernize-pipeline` runs in self-hosted Langfuse (one span per graph node plus the LLM generation).

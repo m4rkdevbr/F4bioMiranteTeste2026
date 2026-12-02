@@ -1,4 +1,4 @@
-"""Behavioral equivalence for Anexo D: legacy PL/pgSQL vs modernized asyncpg."""
+"""Behavioral equivalence for sp_transferir_entre_contas: legacy PL/pgSQL vs modernized asyncpg."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from .behavioral.db import (
     seed_client_and_accounts,
     snapshot_banking,
 )
-from .behavioral.modern_d import TransferError, transferir_entre_contas
+from .behavioral.modern_transferencia import TransferError, transferir_entre_contas
 
 pytestmark = pytest.mark.skipif(not db_url(), reason="DATABASE_URL_SYNC not configured")
 
@@ -32,12 +32,12 @@ async def _run_legacy_transfer(conn, origem: int, destino: int, valor: Decimal) 
 
 
 @pytest.mark.asyncio
-async def test_anexo_d_success_parity_legacy_vs_modern():
+async def test_transferencia_success_parity_legacy_vs_modern():
     """Happy path: same balances, TRANSFERENCIA row and TRANSFERENCIA_OK log."""
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_d_sp_transferir_entre_contas.sql")
+        await install_procedure(conn, "sp_transferir_entre_contas.sql")
 
         # --- Legacy ---
         o1, d1 = await seed_client_and_accounts(
@@ -48,7 +48,7 @@ async def test_anexo_d_success_parity_legacy_vs_modern():
 
         # --- Modern (fresh seed, same amounts) ---
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_d_sp_transferir_entre_contas.sql")
+        await install_procedure(conn, "sp_transferir_entre_contas.sql")
         o2, d2 = await seed_client_and_accounts(
             conn, origem_saldo="1000.00", destino_saldo="100.00"
         )
@@ -73,12 +73,12 @@ async def test_anexo_d_success_parity_legacy_vs_modern():
 
 
 @pytest.mark.asyncio
-async def test_anexo_d_insufficient_funds_rollback_parity():
+async def test_transferencia_insufficient_funds_rollback_parity():
     """Both paths raise and leave balances unchanged."""
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_d_sp_transferir_entre_contas.sql")
+        await install_procedure(conn, "sp_transferir_entre_contas.sql")
         origem, destino = await seed_client_and_accounts(
             conn, origem_saldo="50.00", destino_saldo="10.00"
         )
@@ -100,11 +100,11 @@ async def test_anexo_d_insufficient_funds_rollback_parity():
 
 
 @pytest.mark.asyncio
-async def test_anexo_d_inactive_account_parity():
+async def test_transferencia_inactive_account_parity():
     conn = await connect()
     try:
         await reset_schema(conn)
-        await install_procedure(conn, "anexo_d_sp_transferir_entre_contas.sql")
+        await install_procedure(conn, "sp_transferir_entre_contas.sql")
         origem, destino = await seed_client_and_accounts(
             conn,
             origem_saldo="500.00",
@@ -124,5 +124,5 @@ async def test_anexo_d_inactive_account_parity():
         await conn.close()
 
 
-def test_anexo_d_fixture_exists():
-    assert (FIXTURES / "anexo_d_sp_transferir_entre_contas.sql").exists()
+def test_transferencia_fixture_exists():
+    assert (FIXTURES / "sp_transferir_entre_contas.sql").exists()

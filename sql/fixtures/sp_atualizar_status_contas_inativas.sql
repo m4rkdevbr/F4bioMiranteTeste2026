@@ -1,5 +1,5 @@
 -- =============================================================
--- Anexo C: sp_atualizar_status_contas_inativas
+-- sp_atualizar_status_contas_inativas
 -- Complexidade: Baixa-Media
 -- Marca como INATIVA toda conta que nao tenha movimentacao
 -- ha mais de p_dias dias. Retorna a quantidade de contas afetadas.

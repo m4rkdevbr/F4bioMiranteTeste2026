@@ -1,4 +1,4 @@
-"""Modernized Anexo D contract (asyncpg): atomic transfer with FOR UPDATE."""
+"""Modernized reference contract (asyncpg): atomic transfer with FOR UPDATE."""
 
 from __future__ import annotations
 

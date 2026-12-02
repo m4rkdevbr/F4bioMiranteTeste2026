@@ -1,4 +1,4 @@
-"""Modernized Anexo F contract (asyncpg): monthly client report with month spine."""
+"""Modernized reference contract (asyncpg): monthly client report with month spine."""
 
 from __future__ import annotations
 

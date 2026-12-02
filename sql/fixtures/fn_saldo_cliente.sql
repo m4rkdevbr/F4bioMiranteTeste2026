@@ -1,5 +1,5 @@
 -- =============================================================
--- Anexo B: fn_saldo_cliente
+-- fn_saldo_cliente
 -- Complexidade: Baixa
 -- Retorna o saldo total consolidado de todas as contas ativas
 -- de um cliente.

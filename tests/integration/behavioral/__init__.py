@@ -1,1 +1,1 @@
-"""Behavioral equivalence helpers for banking annexes (D/E)."""
+"""Behavioral equivalence helpers for the banking example procedures."""

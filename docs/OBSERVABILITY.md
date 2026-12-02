@@ -4,7 +4,7 @@
 
 Rastrear cada execução do pipeline: trace por run, spans/generations das chamadas LLM, latência e scores de evaluation.
 
-## Subir self-hosted (recomendado para o desafio)
+## Subir self-hosted (recomendado)
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up --build -d
